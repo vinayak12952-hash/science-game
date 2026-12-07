@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Science Detective: Spot the Lie (Class 10 PCB Edition)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lab: {
+              bg: '#060b13',
+              panel: '#0d1522',
+              card: '#131f33',
+              border: '#1e2f4d',
+              emerald: '#10b981',
+              crimson: '#ef4444',
+              amber: '#f59e0b',
+              cyan: '#06b6d4',
+              violet: '#8b5cf6'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #060b13;
+      color: #f1f5f9;
+      background-image: 
+        radial-gradient(circle at 12% 20%, rgba(6, 182, 212, 0.07), transparent 28%),
+        radial-gradient(circle at 88% 75%, rgba(16, 185, 129, 0.07), transparent 28%),
+        linear-gradient(to right, rgba(30, 47, 77, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 47, 77, 0.16) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      min-height: 100vh;
+    }
+
+    /* Interactive Sentence Highlighting */
+    .case-sentence {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      border-radius: 0.65rem;
+      padding: 0.65rem 0.85rem;
+      margin: 0.3rem 0;
+      display: flex;
+      border: 1px solid rgba(30, 47, 77, 0.7);
+      background-color: rgba(19, 31, 51, 0.45);
+      position: relative;
+    }
+
+    .case-sentence:hover:not(.locked) {
+      background-color: rgba(6, 182, 212, 0.14);
+      border-color: rgba(6, 182, 212, 0.55);
+      transform: translateX(4px);
+    }
+
+    .case-sentence.locked {
+      cursor: default;
+    }
+
+    /* States after selection */
+    .sentence-lie-revealed {
+      background-color: rgba(239, 68, 68, 0.18) !important;
+      border-color: rgba(239, 68, 68, 0.8) !important;
+      color: #fecaca !important;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.22);
+    }
+
+    .sentence-wrong-pick {
+      background-color: rgba(245, 158, 11, 0.18) !important;
+      border-color: rgba(245, 158, 11, 0.8) !important;
+      color: #fde68a !important;
+    }
+
+    .sentence-verified-true {
+      opacity: 0.6;
+    }
+
+    /* Level Node Hover & Glow */
+    .level-node-unlocked {
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .level-node-unlocked:hover {
+      transform: translateY(-3px) scale(1.02);
+    }
+    .level-node-unlocked:active {
+      transform: scale(0.97);
+    }
+
+    /* Scanning laser line animation */
+    @keyframes scanline {
+      0% { transform: translateY(-100%); opacity: 0; }
+      50% { opacity: 0.5; }
+      100% { transform: translateY(350%); opacity: 0; }
+    }
+    .animate-scan {
+      animation: scanline 4s ease-in-out infinite;
+    }
+
+    /* Shake animation on error */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060b13;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e2f4d;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200 flex flex-col justify-between">
+
+  <!-- ==================== TOP FORENSIC HEADER BAR ==================== -->
+  <header class="w-full border-b border-lab-border bg-lab-panel/90 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Home Link -->
+      <button onclick="goHome()" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.2)] group-hover:border-cyan-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-3 0v7m-4 4h8m-9 4h10M7 21h10a2 2 0 002-2v-1a7 7 0 00-7-7H9a7 7 0 00-7 7v1a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-mono text-[10px] uppercase tracking-widest text-emerald-400 block">NCERT Class 10 • PCB Lab</span>
+          <h1 class="font-bold text-sm sm:text-base tracking-tight text-white group-hover:text-cyan-300 transition">SCIENCE DETECTIVE <span class="text-slate-400 font-normal hidden sm:inline">| Spot the Lie</span></h1>
+        </div>
+      </button>
+
+      <!-- Right HUD: Agent Badge, Cumulative Points, Coins, Audio -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Agent Pill -->
+        <button onclick="goHome()" title="Change Agent Name" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-lab-card border border-lab-border hover:border-cyan-500/50 transition text-xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-mono text-slate-400">AGENT:</span>
+          <span id="headerAgentName" class="font-bold text-white max-w-[110px] truncate">Cadet_01</span>
+        </button>
+
+        <!-- Total Score Pill -->
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-lab-card border border-lab-border text-xs">
+          <span class="font-mono text-slate-400 hidden sm:inline">PTS:</span>
+          <span id="headerTotalScore" class="font-mono font-extrabold text-cyan-400">0</span>
+        </div>
+
+        <!-- Coin Counter Pill -->
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs shadow-[0_0_12px_rgba(245,158,11,0.12)]">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9 7a1 1 0 112 0v.293c.62.21 1.132.68 1.377 1.298a1 1 0 11-1.854.742A.5.5 0 0010 9a.5.5 0 000 1 2.5 2.5 0 012.377 3.293A2.502 2.502 0 0111 14.707V15a1 1 0 11-2 0v-.293a2.502 2.502 0 01-1.377-1.298 1 1 0 111.854-.742.5.5 0 00.523.333.5.5 0 000-1 2.5 2.5 0 01-2.377-3.293A2.502 2.502 0 019 7.293V7z" />
+          </svg>
+          <span id="headerCoins" class="font-mono font-extrabold text-amber-300">0</span>
+        </div>
+
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" onclick="toggleSound()" title="Toggle Sound Effects" class="p-2 rounded-xl bg-lab-card border border-lab-border text-slate-300 hover:text-white hover:border-cyan-500/50 transition">
+          <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <svg id="soundOffIcon" class="w-4 h-4 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-grow flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-6xl">
+
+      <!-- ==================== 1. HOME / AGENT LOGIN + LEADERBOARD SCREEN ==================== -->
+      <section id="homeScreen" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        
+        <!-- Left Column: Agent Profile Login & Mission Briefing (7 cols) -->
+        <div class="lg:col-span-7 bg-lab-panel border border-lab-border rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden flex flex-col justify-between">
+          <div class="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-cyan-500/10 to-transparent pointer-events-none animate-scan"></div>
+
+          <div class="relative z-10">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 font-mono text-xs font-semibold mb-5">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+              CLASS 10 NCERT • PHYSICS • CHEMISTRY • BIOLOGY
+            </div>
+
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-2">
+              Science Detective: <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-400 to-violet-400">Spot the Lie</span>
+            </h2>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+              Inspect 12 Class 10 PCB chapters. Every lab report hides <strong class="text-red-400">one subtle scientific fabrication</strong>. Expose the lie before time runs out, earn coins, and climb past <span class="text-amber-300 font-semibold">10,000 pts</span> to claim Rank #1!
+            </p>
+
+            <!-- Agent Login / Registration Box -->
+            <div class="bg-lab-card/90 border border-lab-border rounded-xl p-4 sm:p-5 mb-6">
+              <label for="agentNameInput" class="block font-mono text-xs uppercase tracking-wider text-emerald-400 mb-2">
+                &gt; Forensic Agent Identification (Saved Locally)
+              </label>
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <input 
+                  type="text" 
+                  id="agentNameInput" 
+                  maxlength="18" 
+                  placeholder="Enter your Detective Name..." 
+                  class="flex-grow px-4 py-3 rounded-xl bg-lab-bg border border-lab-border text-white font-mono text-sm focus:outline-none focus:border-cyan-400 transition"
+                />
+                <button 
+                  type="button" 
+                  onclick="saveAgentName()" 
+                  class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 font-mono text-xs font-bold uppercase tracking-wider transition active:scale-95 shrink-0"
+                >
+                  Save ID
+                </button>
+              </div>
+              <p id="loginFeedbackMsg" class="text-[11px] font-mono text-slate-400 mt-2">
+                Progress, chapter stars, ratings (n/10), and coins auto-save in your browser.
+              </p>
+            </div>
+          </div>
+
+          <!-- Action Bar -->
+          <div class="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+            <div class="flex items-center gap-4 text-xs font-mono text-slate-400">
+              <div><strong class="text-white text-sm" id="homeChaptersCleared">0/12</strong> Chapters</div>
+              <span class="text-slate-600">|</span>
+              <div><strong class="text-amber-400 text-sm" id="homeTotalStars">0/36</strong> ★ Stars</div>
+            </div>
+
+            <button 
+              onclick="openLevelMap()" 
+              class="group w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-base shadow-[0_0_25px_rgba(16,185,129,0.35)] hover:shadow-[0_0_35px_rgba(6,182,212,0.55)] transition-all active:scale-95"
+            >
+              <span>Start Investigation</span>
+              <svg class="w-5 h-5 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Column: Offline Competitive Leaderboard (5 cols) -->
+        <div class="lg:col-span-5 bg-lab-panel border border-lab-border rounded-2xl p-6 shadow-2xl flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-lab-border">
+              <div class="flex items-center gap-2">
+                <svg class="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <h3 class="font-bold text-base text-white tracking-tight">National Lab Leaderboard</h3>
+              </div>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30 uppercase">Offline Rank</span>
+            </div>
+
+            <!-- Dynamic Leaderboard Rows -->
+            <div id="leaderboardList" class="space-y-2.5">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <div class="mt-5 pt-3 border-t border-lab-border/70 flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <span>TARGET RANK #1: 10,000 PTS</span>
+            <button onclick="confirmResetProgress()" class="text-slate-500 hover:text-red-400 underline transition">Reset Save</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. PCB CHAPTER / LEVEL SELECTION MAP ==================== -->
+      <section id="levelMapScreen" class="hidden space-y-6">
+        
+        <!-- Map Top Header -->
+        <div class="bg-lab-panel border border-lab-border rounded-2xl p-4 sm:p-6 shadow-xl flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs text-cyan-400 uppercase tracking-widest block">Select Subject Division &amp; Chapter</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">PCB Investigation Map</h2>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-xl bg-lab-card border border-lab-border text-xs font-mono text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Clear Level N to unlock N+1
+            </div>
+            <button onclick="goHome()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-200 font-mono text-xs font-bold uppercase tracking-wider transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12" />
+              </svg>
+              <span>Back to HQ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 Subject Divisions: PHYSICS | CHEMISTRY | BIOLOGY -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          <!-- PHYSICS SECTION -->
+          <div class="bg-lab-panel border border-cyan-500/30 rounded-2xl p-5 shadow-xl flex flex-col">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-lab-border">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="font-extrabold text-base text-cyan-300 tracking-wide uppercase">Physics</h3>
+                  <span class="font-mono text-[10px] text-slate-400">4 Chapters • Optics &amp; Current</span>
+                </div>
+              </div>
+              <span id="physicsProgressBadge" class="font-mono text-xs font-bold text-cyan-400 bg-cyan-500/10 px-2.5 py-1 rounded-lg border border-cyan-500/20">1/4 Open</span>
+            </div>
+            <div id="physicsLevelsGrid" class="grid grid-cols-2 gap-3.5 flex-grow">
+              <!-- Physics Level Buttons injected here -->
+            </div>
+          </div>
+
+          <!-- CHEMISTRY SECTION -->
+          <div class="bg-lab-panel border border-violet-500/30 rounded-2xl p-5 shadow-xl flex flex-col">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-lab-border">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-violet-500/15 border border-violet-500/40 flex items-center justify-center text-violet-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="font-extrabold text-base text-violet-300 tracking-wide uppercase">Chemistry</h3>
+                  <span class="font-mono text-[10px] text-slate-400">4 Chapters • Matter &amp; Carbon</span>
+                </div>
+              </div>
+              <span id="chemistryProgressBadge" class="font-mono text-xs font-bold text-violet-400 bg-violet-500/10 px-2.5 py-1 rounded-lg border border-violet-500/20">1/4 Open</span>
+            </div>
+            <div id="chemistryLevelsGrid" class="grid grid-cols-2 gap-3.5 flex-grow">
+              <!-- Chemistry Level Buttons injected here -->
+            </div>
+          </div>
+
+          <!-- BIOLOGY SECTION -->
+          <div class="bg-lab-panel border border-emerald-500/30 rounded-2xl p-5 shadow-xl flex flex-col">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-lab-border">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="font-extrabold text-base text-emerald-300 tracking-wide uppercase">Biology</h3>
+                  <span class="font-mono text-[10px] text-slate-400">4 Chapters • Life &amp; Heredity</span>
+                </div>
+              </div>
+              <span id="biologyProgressBadge" class="font-mono text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">1/4 Open</span>
+            </div>
+            <div id="biologyLevelsGrid" class="grid grid-cols-2 gap-3.5 flex-grow">
+              <!-- Biology Level Buttons injected here -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==================== 3. ACTIVE CASE INVESTIGATION SCREEN ==================== -->
+      <section id="gameScreen" class="hidden max-w-3xl mx-auto space-y-4">
+        
+        <!-- Top HUD Bar -->
+        <div class="bg-lab-panel border border-lab-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+          <div class="flex items-center gap-2.5">
+            <button onclick="abortLevelToMap()" title="Return to Level Map" class="p-2 rounded-lg bg-lab-card border border-lab-border text-slate-400 hover:text-white hover:border-slate-500 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <span class="px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 font-mono text-xs font-bold text-cyan-400" id="caseProgressBadge">
+              CASE 1 OF 4
+            </span>
+            <span class="text-xs text-slate-300 font-semibold truncate max-w-[160px] sm:max-w-[240px]" id="activeChapterTitle">
+              Chapter Name
+            </span>
+          </div>
+
+          <!-- Credibility Meter (3 Hearts) -->
+          <div class="flex items-center gap-2 bg-lab-card px-3.5 py-1.5 rounded-xl border border-lab-border">
+            <span class="font-mono text-[11px] uppercase tracking-wider text-slate-400 mr-1">Credibility:</span>
+            <div id="heartsContainer" class="flex items-center gap-1.5"></div>
+          </div>
+
+          <!-- Chapter Run Score -->
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs text-slate-400">RUN PTS:</span>
+            <span id="runScoreDisplay" class="font-mono text-lg font-bold text-emerald-400">0</span>
+          </div>
+        </div>
+
+        <!-- Countdown Timer Bar -->
+        <div class="bg-lab-panel border border-lab-border rounded-xl p-3 shadow-md">
+          <div class="flex items-center justify-between text-xs font-mono mb-1.5">
+            <span class="text-slate-400 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              FORENSIC SCAN TIMER
+            </span>
+            <span id="timerText" class="font-bold text-emerald-400">35.0s</span>
+          </div>
+          <div class="w-full h-2.5 bg-lab-bg rounded-full overflow-hidden border border-lab-border/80">
+            <div id="timerBar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-100 ease-linear" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- Lab Report Case Card -->
+        <div id="caseFileCard" class="bg-lab-panel border border-lab-border rounded-2xl p-5 sm:p-7 shadow-2xl relative">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-lab-border">
+            <div>
+              <div class="font-mono text-[11px] text-slate-400 uppercase tracking-wider" id="fileCode">FILE #PHY-101 // VERIFICATION PENDING</div>
+              <h3 class="text-lg sm:text-xl font-bold text-white mt-0.5" id="caseTitle">Case Title</h3>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              1 Lie Hidden
+            </span>
+          </div>
+
+          <p class="text-xs font-mono text-cyan-400/90 mb-3 uppercase tracking-wide">
+            &gt; Click the ONE sentence containing a scientific lie:
+          </p>
+
+          <div id="sentencesContainer" class="space-y-2 text-sm sm:text-base leading-relaxed text-slate-200">
+            <!-- Sentences injected dynamically -->
+          </div>
+        </div>
+
+        <!-- Instant Feedback & NCERT Correction Card -->
+        <div id="feedbackCard" class="hidden rounded-2xl p-5 sm:p-6 border shadow-2xl transition-all duration-300">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+            <div class="flex items-center gap-3">
+              <div id="feedbackIcon" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"></div>
+              <div>
+                <span id="feedbackBadge" class="font-mono text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md">
+                  LIE DETECTED!
+                </span>
+                <h4 id="feedbackHeading" class="text-base sm:text-lg font-bold text-white mt-1">
+                  +280 Points Awarded
+                </h4>
+              </div>
+            </div>
+
+            <button id="nextCaseBtn" onclick="nextCase()" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white text-slate-950 hover:bg-slate-200 font-bold text-sm transition active:scale-95 shrink-0">
+              <span>Next Case</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="bg-lab-bg/90 border border-lab-border rounded-xl p-4 text-sm leading-relaxed">
+            <div class="font-mono text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              NCERT Scientific Correction
+            </div>
+            <p id="explanationText" class="text-slate-300"></p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== 4. CHAPTER SUMMARY & RATING SCREEN ==================== -->
+      <section id="summaryScreen" class="hidden max-w-3xl mx-auto bg-lab-panel border border-lab-border rounded-2xl p-6 sm:p-9 shadow-2xl">
+        <div class="text-center border-b border-lab-border pb-6 mb-6">
+          <div id="endStatusBadge" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-xs font-bold uppercase mb-3">
+            CHAPTER AUDIT COMPLETE
+          </div>
+          <h2 id="summaryChapterName" class="text-2xl sm:text-3xl font-extrabold text-white mb-2">
+            Chapter Summary
+          </h2>
+          <p id="unlockNoticeText" class="text-sm text-cyan-300 font-medium">
+            Next chapter unlocked in this division!
+          </p>
+
+          <!-- Earned Stars Visual -->
+          <div id="summaryStarsRow" class="flex items-center justify-center gap-2 my-4">
+            <!-- 3 Stars injected via JS -->
+          </div>
+
+          <!-- Metrics Grid: Points, Coins, Rating (n/10) -->
+          <div class="grid grid-cols-3 gap-3 sm:gap-4 max-w-lg mx-auto mt-4">
+            <div class="bg-lab-card border border-lab-border rounded-xl p-3.5">
+              <div class="font-mono text-[11px] text-slate-400 uppercase">Chapter Rating</div>
+              <div id="finalRatingVal" class="font-mono text-xl sm:text-2xl font-extrabold text-cyan-400 mt-1">8/10</div>
+            </div>
+            <div class="bg-lab-card border border-lab-border rounded-xl p-3.5">
+              <div class="font-mono text-[11px] text-slate-400 uppercase">Points Earned</div>
+              <div id="finalScoreVal" class="font-mono text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1">+0</div>
+            </div>
+            <div class="bg-lab-card border border-lab-border rounded-xl p-3.5">
+              <div class="font-mono text-[11px] text-slate-400 uppercase">Coins Won</div>
+              <div id="finalCoinsVal" class="font-mono text-xl sm:text-2xl font-extrabold text-amber-400 mt-1">+0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Review Section for Missed Cases -->
+        <div class="mb-7">
+          <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Case Debrief &amp; Missed Anomalies
+          </h3>
+          <div id="missedCasesList" class="space-y-3 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Bottom Navigation Buttons -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button onclick="replayCurrentChapter()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-lab-card hover:bg-slate-800 border border-lab-border text-white font-bold text-sm transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Replay Chapter</span>
+          </button>
+
+          <button onclick="openLevelMap()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-sm shadow-[0_0_20px_rgba(16,185,129,0.3)] transition active:scale-95">
+            <span>Continue to PCB Map</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Custom Modal for Reset Confirmation (No window.confirm used!) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-lab-panel border border-red-500/40 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-white mb-2">Wipe Local Agent Save?</h3>
+      <p class="text-xs text-slate-300 leading-relaxed mb-5">
+        This will reset your cumulative score, coins, chapter ratings (n/10), and re-lock Levels 2–4 across Physics, Chemistry, and Biology.
+      </p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-lab-card border border-lab-border text-xs font-mono text-slate-300 hover:text-white">Cancel</button>
+        <button onclick="executeResetProgress()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-mono font-bold text-white">Confirm Wipe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Footer -->
+  <footer class="w-full py-3 px-4 text-center text-xs font-mono text-slate-500 border-t border-lab-border/50">
+    NCERT Class 10 Science • Physics, Chemistry &amp; Biology Forensic Lab
+  </footer>
+
+  <!-- ==================== FULL CURRICULUM DATA & GAME ENGINE ==================== -->
+  <script>
+    /**
+     * 12 NCERT Class 10 Chapters divided into 3 Sections:
+     * Physics (4 chapters), Chemistry (4 chapters), Biology (4 chapters)
+     * Each chapter contains 4 rich cases (48 total cases).
+     */
+    const PCB_CURRICULUM = {
+      physics: [
+        {
+          id: "phy_1",
+          levelNum: 1,
+          subject: "Physics",
+          shortTitle: "Light: Reflection & Refraction",
+          cases: [
+            {
+              id: "PHY-101",
+              title: "Spherical Mirrors & Focal Length",
+              sentences: [
+                { text: "A concave mirror converges parallel rays of light to a real principal focus in front of the mirror.", isLie: false },
+                { text: "Convex mirrors are preferred as rear-view mirrors in vehicles because they always form an erect and diminished image with a wider field of view.", isLie: false },
+                { text: "According to the New Cartesian Sign Convention, the focal length of a convex mirror is always taken as negative.", isLie: true },
+                { text: "For spherical mirrors of small apertures, the radius of curvature is equal to twice the focal length (R = 2f).", isLie: false }
+              ],
+              explanation: "The focal length of a CONVEX mirror is always POSITIVE (+f) because its principal focus lies behind the mirror (to the right of the pole). Concave mirrors have negative focal length."
+            },
+            {
+              id: "PHY-102",
+              title: "Refraction & Refractive Index",
+              sentences: [
+                { text: "When a ray of light travels obliquely from an optically rarer medium to a denser medium, it bends towards the normal.", isLie: false },
+                { text: "Snell's law states that the ratio of the sine of angle of incidence to the sine of angle of refraction is constant for a given pair of media.", isLie: false },
+                { text: "Diamond has a high refractive index of 2.42, meaning light travels 2.42 times faster inside diamond than in vacuum.", isLie: true },
+                { text: "During refraction through a rectangular glass slab, the emergent ray is parallel to the direction of the incident ray.", isLie: false }
+              ],
+              explanation: "Refractive index n = c / v. A refractive index of 2.42 means the speed of light in diamond is 2.42 times SLOWER (reduced by a factor of 2.42) than in vacuum."
+            },
+            {
+              id: "PHY-103",
+              title: "Spherical Lenses & Magnification",
+              sentences: [
+                { text: "A convex lens forms a real and inverted image when the object is placed beyond its principal focus F1.", isLie: false },
+                { text: "A concave lens always produces a virtual, erect, and diminished image regardless of the object's position.", isLie: false },
+                { text: "The lens formula is written as 1/v + 1/u = 1/f, where u is object distance and v is image distance.", isLie: true },
+                { text: "If the magnification produced by a lens is negative, the image formed must be real and inverted.", isLie: false }
+              ],
+              explanation: "The LENS formula has a minus sign: 1/v - 1/u = 1/f. (1/v + 1/u = 1/f is the mirror formula)."
+            },
+            {
+              id: "PHY-104",
+              title: "Power of a Lens",
+              sentences: [
+                { text: "The power of a lens is defined as the reciprocal of its focal length expressed in metres (P = 1/f).", isLie: false },
+                { text: "The SI unit of power of a lens is 'dioptre' (D), where 1 D equals 1 m⁻¹.", isLie: false },
+                { text: "An optician prescribes a corrective lens of power -2.5 D, which indicates a converging convex lens of focal length 40 cm.", isLie: true },
+                { text: "When multiple thin lenses are placed in contact, the net power is the algebraic sum of their individual powers.", isLie: false }
+              ],
+              explanation: "A negative power (-2.5 D) indicates a negative focal length (-0.4 m = -40 cm), which belongs to a DIVERGING CONCAVE lens, not a convex lens."
+            }
+          ]
+        },
+        {
+          id: "phy_2",
+          levelNum: 2,
+          subject: "Physics",
+          shortTitle: "Human Eye & Colourful World",
+          cases: [
+            {
+              id: "PHY-201",
+              title: "Structure & Accommodation of the Eye",
+              sentences: [
+                { text: "Most of the refraction for light rays entering the eye occurs at the outer surface of the cornea.", isLie: false },
+                { text: "The iris is a dark muscular diaphragm that controls the size of the pupil.", isLie: false },
+                { text: "To focus on distant objects, the ciliary muscles contract strongly to make the eye lens thicker and decrease its focal length.", isLie: true },
+                { text: "For a young adult with normal vision, the near point of distinct vision is about 25 cm.", isLie: false }
+              ],
+              explanation: "When looking at DISTANT objects, ciliary muscles RELAX so the eye lens becomes thin and its focal length increases. They contract when viewing nearby objects."
+            },
+            {
+              id: "PHY-202",
+              title: "Defects of Vision & Correction",
+              sentences: [
+                { text: "In myopia (near-sightedness), a person can see nearby objects clearly but cannot see distant objects distinctly.", isLie: false },
+                { text: "In a myopic eye, the image of a distant object is formed in front of the retina rather than on the retina itself.", isLie: false },
+                { text: "Hypermetropia (far-sightedness) is corrected by using spectacles fitted with a concave lens of suitable power.", isLie: true },
+                { text: "Presbyopia arises in old age due to the gradual weakening of ciliary muscles and diminishing flexibility of the eye lens.", isLie: false }
+              ],
+              explanation: "Hypermetropia (where light focuses behind the retina) is corrected using a converging CONVEX lens. Concave lenses correct myopia."
+            },
+            {
+              id: "PHY-203",
+              title: "Dispersion Through a Glass Prism",
+              sentences: [
+                { text: "When white light passes through a glass prism, it splits into its seven constituent colours (VIBGYOR).", isLie: false },
+                { text: "During dispersion through a prism, red light bends the most while violet light bends the least.", isLie: true },
+                { text: "Isaac Newton used a second identical inverted prism to recombine the spectrum back into white light.", isLie: false },
+                { text: "A rainbow is always formed in a direction opposite to that of the Sun due to dispersion, refraction, and internal reflection.", isLie: false }
+              ],
+              explanation: "Because red light has the longest wavelength and travels fastest in glass, RED bends the LEAST, while VIOLET bends the MOST."
+            },
+            {
+              id: "PHY-204",
+              title: "Atmospheric Refraction & Scattering",
+              sentences: [
+                { text: "The twinkling of stars is caused by continuous atmospheric refraction of starlight as it enters Earth's atmosphere.", isLie: false },
+                { text: "Due to atmospheric refraction, the Sun is visible to us about 2 minutes before actual sunrise and 2 minutes after actual sunset.", isLie: false },
+                { text: "The clear sky appears blue because atmospheric molecules scatter longer red wavelengths much more strongly than shorter blue wavelengths.", isLie: true },
+                { text: "Danger signal lights are red in colour because red is least scattered by fog or smoke and can be seen from a distance.", isLie: false }
+              ],
+              explanation: "Fine particles in the atmosphere scatter SHORTER wavelengths (blue/violet) much more effectively than longer red wavelengths (Rayleigh scattering)."
+            }
+          ]
+        },
+        {
+          id: "phy_3",
+          levelNum: 3,
+          subject: "Physics",
+          shortTitle: "Electricity & Circuits",
+          cases: [
+            {
+              id: "PHY-301",
+              title: "Ohm's Law & Circuit Instruments",
+              sentences: [
+                { text: "Electric current is defined as the rate of flow of electric charges, measured in amperes (1 A = 1 C/s).", isLie: false },
+                { text: "Ohm's law states that potential difference across a metallic conductor is directly proportional to current at constant temperature.", isLie: false },
+                { text: "In an electric circuit, an ammeter is always connected in parallel while a voltmeter is always connected in series.", isLie: true },
+                { text: "The SI unit of electrical resistance is ohm (Ω), which equals 1 volt per ampere.", isLie: false }
+              ],
+              explanation: "An AMMETER has very low resistance and is connected in SERIES to measure current, whereas a VOLTMETER has high resistance and is connected in PARALLEL."
+            },
+            {
+              id: "PHY-302",
+              title: "Resistance & Resistivity",
+              sentences: [
+                { text: "The resistance of a uniform metallic conductor is directly proportional to its length and inversely proportional to its area of cross-section.", isLie: false },
+                { text: "If a copper wire is stretched to double its length, its electrical resistivity (ρ) also doubles.", isLie: true },
+                { text: "Alloys like nichrome have higher resistivity than their constituent pure metals and do not oxidise readily at high temperatures.", isLie: false },
+                { text: "The SI unit of electrical resistivity is ohm-metre (Ω m).", isLie: false }
+              ],
+              explanation: "RESISTIVITY (ρ) is a characteristic property of the material itself and depends ONLY on material nature and temperature—NOT on length or thickness!"
+            },
+            {
+              id: "PHY-303",
+              title: "Series vs Parallel Combinations",
+              sentences: [
+                { text: "When resistors are connected in series, the same electric current flows through every resistor.", isLie: false },
+                { text: "In a parallel combination of resistors, the potential difference across each resistor remains identical.", isLie: false },
+                { text: "The equivalent resistance of resistors connected in parallel is always greater than the largest individual resistance.", isLie: true },
+                { text: "Domestic household circuits use parallel connections so each appliance receives full voltage and operates independently.", isLie: false }
+              ],
+              explanation: "In a PARALLEL circuit (1/Rp = 1/R1 + 1/R2), the equivalent resistance is always LESS than the smallest individual resistance."
+            },
+            {
+              id: "PHY-304",
+              title: "Joule's Law & Electric Power",
+              sentences: [
+                { text: "According to Joule's law of heating, heat produced in a resistor is directly proportional to the square of current (H = I²Rt).", isLie: false },
+                { text: "Tungsten is used for electric bulb filaments because of its extremely high melting point (3380°C).", isLie: false },
+                { text: "A safety fuse wire is always connected in parallel with the live wire so excess current bypasses the appliance.", isLie: true },
+                { text: "One commercial unit of electrical energy is 1 kilowatt-hour (kWh), which equals 3.6 × 10⁶ joules.", isLie: false }
+              ],
+              explanation: "A fuse wire is ALWAYS connected in SERIES with the live wire so that when excessive current flows, the fuse melts and breaks the entire circuit."
+            }
+          ]
+        },
+        {
+          id: "phy_4",
+          levelNum: 4,
+          subject: "Physics",
+          shortTitle: "Magnetic Effects of Current",
+          cases: [
+            {
+              id: "PHY-401",
+              title: "Magnetic Field Lines & Bar Magnets",
+              sentences: [
+                { text: "Outside a bar magnet, magnetic field lines emerge from the north pole and merge at the south pole.", isLie: false },
+                { text: "Inside the body of a bar magnet, the direction of magnetic field lines is from its north pole to its south pole.", isLie: true },
+                { text: "The relative strength of a magnetic field is shown by the degree of closeness of the field lines.", isLie: false },
+                { text: "No two magnetic field lines ever intersect each other because a compass needle cannot point in two directions at once.", isLie: false }
+              ],
+              explanation: "Magnetic field lines form closed continuous loops: they travel North-to-South OUTSIDE the magnet, and SOUTH-to-NORTH INSIDE the magnet."
+            },
+            {
+              id: "PHY-402",
+              title: "Current-Carrying Conductors & Solenoids",
+              sentences: [
+                { text: "According to the Right-Hand Thumb Rule, if the thumb points in the direction of current, curled fingers show the magnetic field direction.", isLie: false },
+                { text: "A solenoid is a coil of many circular turns of insulated copper wire wrapped closely in the shape of a cylinder.", isLie: false },
+                { text: "The magnetic field inside a long current-carrying solenoid is zero at the centre and strongest near the walls.", isLie: true },
+                { text: "Placing a piece of soft iron inside a current-carrying solenoid magnetises it to form a strong electromagnet.", isLie: false }
+              ],
+              explanation: "Inside a long current-carrying solenoid, the magnetic field lines are parallel straight lines, meaning the magnetic field is UNIFORM (same at all points inside)."
+            },
+            {
+              id: "PHY-403",
+              title: "Force on a Conductor & Fleming's Rule",
+              sentences: [
+                { text: "A current-carrying conductor placed in a magnetic field experiences a mechanical force except when placed parallel to the field.", isLie: false },
+                { text: "The force on a current-carrying conductor is maximum when the direction of current is perpendicular to the magnetic field.", isLie: false },
+                { text: "In Fleming's Left-Hand Rule, the forefinger points in the direction of current and the middle finger points in the direction of magnetic field.", isLie: true },
+                { text: "Electric motors, loudspeakers, and measuring instruments rely on the force acting on current-carrying conductors in magnetic fields.", isLie: false }
+              ],
+              explanation: "In Fleming's Left-Hand Rule (FBI): Forefinger = Magnetic Field (B), Middle finger = Current (I), and Thumb = Force/Motion (F)."
+            },
+            {
+              id: "PHY-404",
+              title: "Domestic Electric Circuits & Safety",
+              sentences: [
+                { text: "In Indian domestic circuits, the potential difference between the live wire and the neutral wire is 220 V.", isLie: false },
+                { text: "The earth wire, usually having green insulation, provides a low-resistance conducting path for leakage current on metallic appliances.", isLie: false },
+                { text: "Overloading occurs when the neutral wire and the earth wire come into direct metallic contact.", isLie: true },
+                { text: "In India, alternating current (AC) changes direction after every 1/100 second, giving a frequency of 50 Hz.", isLie: false }
+              ],
+              explanation: "Short-circuiting occurs when the LIVE wire and NEUTRAL wire come into direct contact (causing resistance to drop and current to surge)."
+            }
+          ]
+        }
+      ],
+
+      chemistry: [
+        {
+          id: "chem_1",
+          levelNum: 1,
+          subject: "Chemistry",
+          shortTitle: "Chemical Reactions & Equations",
+          cases: [
+            {
+              id: "CHEM-101",
+              title: "Types of Chemical Reactions",
+              sentences: [
+                { text: "Burning of magnesium ribbon in air produces a dazzling white flame and forms white magnesium oxide powder.", isLie: false },
+                { text: "Quick lime (calcium oxide) reacts vigorously with water to produce slaked lime (calcium hydroxide) and releases heat.", isLie: false },
+                { text: "Respiration in living cells is an endothermic process because glucose absorbs heat energy from the surroundings to break down.", isLie: true },
+                { text: "A balanced chemical equation satisfies the Law of Conservation of Mass by equalising atoms of each element on both sides.", isLie: false }
+              ],
+              explanation: "Respiration is an EXOTHERMIC process because the oxidation of glucose releases energy required to keep our body functioning."
+            },
+            {
+              id: "CHEM-102",
+              title: "Thermal & Photolytic Decomposition",
+              sentences: [
+                { text: "Heating green ferrous sulphate crystals causes them to lose water and decompose into ferric oxide, sulphur dioxide, and sulphur trioxide.", isLie: false },
+                { text: "Thermal decomposition of lead nitrate emits brown fumes of nitrogen dioxide (NO₂) gas.", isLie: false },
+                { text: "White silver chloride turns grey in sunlight because light causes a combination reaction between silver and atmospheric nitrogen.", isLie: true },
+                { text: "Silver bromide also undergoes photolytic decomposition in sunlight and is used in black-and-white photography.", isLie: false }
+              ],
+              explanation: "White silver chloride turns grey in sunlight due to PHOTOLYTIC DECOMPOSITION into metallic silver (Ag) and chlorine gas (Cl₂)."
+            },
+            {
+              id: "CHEM-103",
+              title: "Displacement & Double Displacement",
+              sentences: [
+                { text: "When an iron nail is dipped in blue copper sulphate solution, the solution turns pale green and a brownish copper coating forms on the nail.", isLie: false },
+                { text: "Double displacement reactions involve an exchange of ions between two reactants in aqueous solution.", isLie: false },
+                { text: "Mixing aqueous sodium sulphate and barium chloride produces a white precipitate of sodium chloride.", isLie: true },
+                { text: "Any reaction that produces an insoluble solid settling out of solution is termed a precipitation reaction.", isLie: false }
+              ],
+              explanation: "Mixing Na₂SO₄ and BaCl₂ forms an insoluble white precipitate of BARIUM SULPHATE (BaSO₄), while sodium chloride remains dissolved in water."
+            },
+            {
+              id: "CHEM-104",
+              title: "Oxidation, Reduction & Rancidity",
+              sentences: [
+                { text: "If a substance gains oxygen or loses hydrogen during a reaction, it is said to be oxidised.", isLie: false },
+                { text: "When hydrogen gas is passed over heated black copper(II) oxide, the black coating turns brown as copper is reduced.", isLie: false },
+                { text: "Chips manufacturers flush bags of potato chips with oxygen gas to prevent the fats and oils from becoming rancid.", isLie: true },
+                { text: "Corrosion of iron (rusting) requires the presence of both oxygen and water (moisture).", isLie: false }
+              ],
+              explanation: "Chips bags are flushed with unreactive NITROGEN gas (an antioxidant) to prevent oxidation/rancidity—oxygen would spoil them!"
+            }
+          ]
+        },
+        {
+          id: "chem_2",
+          levelNum: 2,
+          subject: "Chemistry",
+          shortTitle: "Acids, Bases & Salts",
+          cases: [
+            {
+              id: "CHEM-201",
+              title: "Indicators & Reactions with Metals",
+              sentences: [
+                { text: "Olfactory indicators like vanilla essence, onion, and clove oil change their odour in acidic or basic media.", isLie: false },
+                { text: "Dilute acids react with active metals like zinc to liberate hydrogen gas, which burns with a characteristic 'pop' sound.", isLie: false },
+                { text: "Passing carbon dioxide gas through lime water turns it milky due to the formation of soluble calcium bicarbonate.", isLie: true },
+                { text: "Neutralisation occurs when an acid and a base react to form salt and water.", isLie: false }
+              ],
+              explanation: "Lime water turns milky because of an INSOLUBLE white precipitate of CALCIUM CARBONATE (CaCO₃). Passing excess CO₂ then forms soluble calcium hydrogencarbonate, making it clear again."
+            },
+            {
+              id: "CHEM-202",
+              title: "pH Scale & Everyday Importance",
+              sentences: [
+                { text: "On the pH scale, a neutral solution has a pH of 7, while values below 7 represent acidic solutions.", isLie: false },
+                { text: "Tooth decay starts when the pH of the mouth falls below 5.5, causing corrosion of calcium hydroxyapatite enamel.", isLie: false },
+                { text: "While diluting a concentrated acid, water must always be added slowly to the acid with constant stirring.", isLie: true },
+                { text: "Bee stings inject methanoic acid, which can be relieved by applying a mild base like baking soda.", isLie: false }
+              ],
+              explanation: "Never add water to concentrated acid! Always add ACID SLOWLY TO WATER with constant stirring, because dilution is highly exothermic and adding water to acid can cause violent splashing."
+            },
+            {
+              id: "CHEM-203",
+              title: "Chlor-Alkali Process & Bleaching Powder",
+              sentences: [
+                { text: "Electrolysis of aqueous sodium chloride (brine) produces sodium hydroxide, chlorine gas, and hydrogen gas.", isLie: false },
+                { text: "During the chlor-alkali process, chlorine gas is liberated at the cathode while hydrogen gas is released at the anode.", isLie: true },
+                { text: "Bleaching powder (CaOCl₂) is manufactured by the action of chlorine gas on dry slaked lime [Ca(OH)₂].", isLie: false },
+                { text: "Washing soda (Na₂CO₃·10H₂O) is used for removing permanent hardness of water.", isLie: false }
+              ],
+              explanation: "Negatively charged Cl⁻ ions migrate to the positive ANODE to form chlorine gas, while H⁺ ions gain electrons at the negative CATHODE to form hydrogen gas."
+            },
+            {
+              id: "CHEM-204",
+              title: "Baking Soda & Plaster of Paris",
+              sentences: [
+                { text: "Baking powder is a mixture of baking soda (sodium hydrogencarbonate) and a mild edible acid such as tartaric acid.", isLie: false },
+                { text: "Plaster of Paris is chemically calcium sulphate hemihydrate (CaSO₄·½H₂O), prepared by heating gypsum at 373 K.", isLie: false },
+                { text: "Copper sulphate crystals appear blue because they contain ten molecules of water of crystallisation per formula unit.", isLie: false },
+                { text: "When Plaster of Paris is mixed with water, it absorbs moisture and sets into a hard solid mass called gypsum.", isLie: false }
+              ].map((s, i) => i === 2 ? { text: "Hydrated copper sulphate crystals appear blue because they contain ten molecules of water of crystallisation per formula unit.", isLie: true } : s),
+              explanation: "Blue vitriol (hydrated copper sulphate) has FIVE molecules of water of crystallisation (CuSO₄·5H₂O), whereas washing soda has ten (Na₂CO₃·10H₂O)."
+            }
+          ]
+        },
+        {
+          id: "chem_3",
+          levelNum: 3,
+          subject: "Chemistry",
+          shortTitle: "Metals & Non-metals",
+          cases: [
+            {
+              id: "CHEM-301",
+              title: "Physical & Chemical Properties of Metals",
+              sentences: [
+                { text: "Gold is the most ductile metal; a wire of about 2 km length can be drawn from just one gram of gold.", isLie: false },
+                { text: "Gallium and caesium have such low melting points that they melt when kept on the palm of your hand.", isLie: false },
+                { text: "All metal oxides are strictly basic in nature and never react with bases like sodium hydroxide.", isLie: true },
+                { text: "Iodine is a non-metal that exhibits a bright metallic lustre.", isLie: false }
+              ],
+              explanation: "Metal oxides like aluminium oxide (Al₂O₃) and zinc oxide (ZnO) are AMPHOTERIC—they react with BOTH acids and bases to produce salt and water."
+            },
+            {
+              id: "CHEM-302",
+              title: "Reactivity Series & Aqua Regia",
+              sentences: [
+                { text: "Sodium and potassium react so violently with cold water that the evolved hydrogen gas immediately catches fire.", isLie: false },
+                { text: "Magnesium does not react with cold water, but reacts with hot water to form magnesium hydroxide and hydrogen.", isLie: false },
+                { text: "Aqua regia is a freshly prepared mixture of concentrated hydrochloric acid and concentrated nitric acid in the ratio 1:3.", isLie: true },
+                { text: "Ionic compounds have high melting points because a large amount of energy is needed to break strong inter-ionic electrostatic attractions.", isLie: false }
+              ],
+              explanation: "Aqua regia consists of concentrated HCl and concentrated HNO₃ in the ratio 3 : 1 (3 parts HCl to 1 part HNO₃), capable of dissolving gold and platinum."
+            },
+            {
+              id: "CHEM-303",
+              title: "Metallurgy: Roasting & Calcination",
+              sentences: [
+                { text: "Cinnabar (HgS) is an ore of mercury which is first converted into mercuric oxide by heating in air and then reduced to mercury.", isLie: false },
+                { text: "Sulphide ores are converted into oxides by heating strongly in the presence of excess air, a process called roasting.", isLie: false },
+                { text: "Carbonate ores are changed into oxides by heating strongly in excess air, a process known as calcination.", isLie: true },
+                { text: "The thermit reaction between iron(III) oxide and aluminium produces molten iron used to join cracked railway tracks.", isLie: false }
+              ],
+              explanation: "CALCINATION is heating carbonate ores in LIMITED air (or absence of air), whereas ROASTING is heating sulphide ores in EXCESS air."
+            },
+            {
+              id: "CHEM-304",
+              title: "Electrolytic Refining & Alloys",
+              sentences: [
+                { text: "During electrolytic refining of impure copper, a thick block of impure copper is made the anode and a thin strip of pure copper is the cathode.", isLie: false },
+                { text: "Insoluble impurities settle down at the bottom of the anode during electrolytic refining and are known as anode mud.", isLie: false },
+                { text: "Galvanisation protects steel and iron from rusting by coating them with a thin layer of pure tin.", isLie: true },
+                { text: "Brass is an alloy of copper and zinc, whereas bronze is an alloy of copper and tin.", isLie: false }
+              ],
+              explanation: "GALVANISATION is the process of coating iron or steel with a thin protective layer of ZINC (not tin)."
+            }
+          ]
+        },
+        {
+          id: "chem_4",
+          levelNum: 4,
+          subject: "Chemistry",
+          shortTitle: "Carbon & its Compounds",
+          cases: [
+            {
+              id: "CHEM-401",
+              title: "Covalent Bonding & Allotropes",
+              sentences: [
+                { text: "Carbon forms covalent bonds by sharing its four valence electrons rather than gaining or losing four electrons.", isLie: false },
+                { text: "Carbon exhibits catenation, the unique ability to form long chains, branched chains, and rings with other carbon atoms.", isLie: false },
+                { text: "Diamond is a good conductor of electricity because each carbon atom is bonded to three others, leaving one free electron.", isLie: true },
+                { text: "Saturated hydrocarbons (alkanes) have the general formula CₙH₂ₙ₊₂ and contain only single covalent bonds.", isLie: false }
+              ],
+              explanation: "That describes GRAPHITE! In diamond, each carbon atom is rigidly bonded to FOUR other carbon atoms with zero free electrons, making diamond an electrical insulator."
+            },
+            {
+              id: "CHEM-402",
+              title: "Homologous Series & Isomers",
+              sentences: [
+                { text: "Successive members of a homologous series differ by a -CH₂- unit and a molecular mass of 14 u.", isLie: false },
+                { text: "Compounds having the identical molecular formula but different structural arrangements are called structural isomers.", isLie: false },
+                { text: "Unsaturated hydrocarbons generally burn with a clean blue flame, whereas saturated hydrocarbons burn with a yellow sooty flame.", isLie: true },
+                { text: "Cyclohexane (C₆H₁₂) is a saturated cyclic hydrocarbon containing six carbon-carbon single bonds.", isLie: false }
+              ],
+              explanation: "SATURATED hydrocarbons burn with a clean blue flame (complete combustion), whereas UNSATURATED hydrocarbons (alkenes/alkynes) burn with a yellow sooty flame due to higher carbon percentage."
+            },
+            {
+              id: "CHEM-403",
+              title: "Addition & Substitution Reactions",
+              sentences: [
+                { text: "Unsaturated hydrocarbons add hydrogen in the presence of catalysts such as palladium or nickel to give saturated hydrocarbons.", isLie: false },
+                { text: "Hydrogenation is used industrially to convert liquid vegetable oils into solid saturated fats (vanaspati ghee).", isLie: false },
+                { text: "Alkanes readily undergo addition reactions with bromine water, immediately decolourising its reddish-brown colour.", isLie: true },
+                { text: "In the presence of sunlight, chlorine replaces hydrogen atoms of methane one by one in a substitution reaction.", isLie: false }
+              ],
+              explanation: "Only UNSATURATED hydrocarbons (alkenes and alkynes) decolourise bromine water via addition reactions. Saturated alkanes do not react with bromine water."
+            },
+            {
+              id: "CHEM-404",
+              title: "Ethanol, Ethanoic Acid & Soaps",
+              sentences: [
+                { text: "Ethanol reacts with sodium metal to form sodium ethoxide and liberates hydrogen gas.", isLie: false },
+                { text: "Heating ethanol at 443 K with excess concentrated sulphuric acid dehydrates it to form ethene.", isLie: false },
+                { text: "Esterification occurs when ethanoic acid reacts with ethanol in the presence of an acid catalyst to form a sweet-smelling ester.", isLie: false },
+                { text: "In a soap micelle, the hydrophilic ionic ends point inward toward the oil droplet while the hydrophobic hydrocarbon tails face outward into water.", isLie: true }
+              ],
+              explanation: "In a soap micelle, the oil-loving HYDROPHOBIC hydrocarbon tails point INWARD toward the grease/dirt, while the water-loving HYDROPHILIC ionic heads face OUTWARD toward water."
+            }
+          ]
+        }
+      ],
+
+      biology: [
+        {
+          id: "bio_1",
+          levelNum: 1,
+          subject: "Biology",
+          shortTitle: "Life Processes: Nutrition & Respiration",
+          cases: [
+            {
+              id: "BIO-101",
+              title: "Photosynthesis & Stomatal Regulation",
+              sentences: [
+                { text: "In green plants, excess carbohydrates synthesized during photosynthesis are stored internally in the form of starch.", isLie: false },
+                { text: "During photosynthesis, oxygen gas is released from the photolytic splitting of water molecules.", isLie: false },
+                { text: "When water flows into guard cells, they shrink and curve inward to close the stomatal pore.", isLie: true },
+                { text: "Desert plants take up carbon dioxide at night and prepare an intermediate acid which is acted upon by chlorophyll during the day.", isLie: false }
+              ],
+              explanation: "Guard cells SWELL (become turgid) when water enters them, causing the stomatal pore to OPEN. They shrink and close when water leaves."
+            },
+            {
+              id: "BIO-102",
+              title: "Human Digestive System & Enzymes",
+              sentences: [
+                { text: "Salivary amylase in the mouth begins carbohydrate digestion by breaking down starch into simple sugars.", isLie: false },
+                { text: "In the stomach, hydrochloric acid creates an acidic medium required for the activation of the protein-digesting enzyme pepsin.", isLie: false },
+                { text: "Bile juice secreted by the liver contains powerful lipase enzymes that chemically digest emulsified fats into fatty acids.", isLie: true },
+                { text: "Finger-like villi in the small intestine vastly increase the surface area for absorbing digested nutrients into blood vessels.", isLie: false }
+              ],
+              explanation: "Bile juice contains NO enzymes! Bile salts physically emulsify large fat globules into smaller ones, while pancreatic lipase enzymatically digests fats."
+            },
+            {
+              id: "BIO-103",
+              title: "Pathways of Glucose Breakdown",
+              sentences: [
+                { text: "In all organisms, the first step of respiration is the breakdown of 6-carbon glucose into 3-carbon pyruvate in the cytoplasm.", isLie: false },
+                { text: "In yeast cells during anaerobic fermentation, pyruvate is converted into ethanol, carbon dioxide, and energy.", isLie: false },
+                { text: "During sudden vigorous exercise, lack of oxygen in human muscle cells converts pyruvate into ethanol and causes cramps.", isLie: true },
+                { text: "Aerobic breakdown of pyruvate inside mitochondria yields carbon dioxide, water, and a much larger amount of ATP.", isLie: false }
+              ],
+              explanation: "In human muscle cells under oxygen deficit, pyruvate is converted into 3-carbon LACTIC ACID (not ethanol), which causes muscle cramps."
+            },
+            {
+              id: "BIO-104",
+              title: "Human Heart & Double Circulation",
+              sentences: [
+                { text: "Oxygen-rich blood from the lungs enters the thin-walled upper left chamber of the heart called the left atrium.", isLie: false },
+                { text: "Ventricles have thicker muscular walls than atria because they must pump blood forcefully to various organs.", isLie: false },
+                { text: "The pulmonary artery is the only artery in the human body that carries oxygenated blood from the heart to the lungs.", isLie: true },
+                { text: "Platelets circulate in blood and help clot the blood at points of injury to prevent excessive blood loss.", isLie: false }
+              ],
+              explanation: "The pulmonary artery carries DEOXYGENATED blood from the right ventricle to the lungs. It is the pulmonary VEIN that carries oxygenated blood."
+            }
+          ]
+        },
+        {
+          id: "bio_2",
+          levelNum: 2,
+          subject: "Biology",
+          shortTitle: "Control & Coordination",
+          cases: [
+            {
+              id: "BIO-201",
+              title: "Neurons & Reflex Arcs",
+              sentences: [
+                { text: "Information acquired at the dendritic tip of a nerve cell sets off a chemical reaction that creates an electrical impulse.", isLie: false },
+                { text: "At the synapse between two neurons, electrical signals are converted into chemical neurotransmitters to cross the gap.", isLie: false },
+                { text: "Reflex arcs are formed directly inside the cerebral cortex of the brain to ensure the fastest possible response to heat or pain.", isLie: true },
+                { text: "Motor neurons transmit nerve impulses from the central nervous system to effector muscles or glands.", isLie: false }
+              ],
+              explanation: "Reflex arcs are formed in the SPINAL CORD (not the cerebral cortex) so urgent protective responses happen immediately without waiting for slow thinking pathways."
+            },
+            {
+              id: "BIO-202",
+              title: "Regions of the Human Brain",
+              sentences: [
+                { text: "The fore-brain is the main thinking part of the brain and contains separate areas specialized for hearing, smell, and sight.", isLie: false },
+                { text: "Involuntary actions such as blood pressure, salivation, and vomiting are controlled by the medulla in the hind-brain.", isLie: false },
+                { text: "The cerebrum in the hind-brain is responsible for maintaining posture, balance, and precision of voluntary actions like riding a bicycle.", isLie: true },
+                { text: "The brain is protected inside a bony cranium and cushioned by fluid-filled membranes that absorb mechanical shocks.", isLie: false }
+              ],
+              explanation: "Posture, equilibrium, and precision of voluntary movements are controlled by the CEREBELLUM in the hind-brain—not the cerebrum."
+            },
+            {
+              id: "BIO-203",
+              title: "Plant Movements & Phytohormones",
+              sentences: [
+                { text: "The touch-me-not plant (Mimosa pudica) folds its leaves rapidly in response to touch by changing the water content in its cells.", isLie: false },
+                { text: "When growing plants detect unilateral light, auxin diffuses towards the shady side of the shoot to stimulate cell elongation.", isLie: false },
+                { text: "Abscisic acid is a plant growth promoter that stimulates rapid stem elongation and seed germination.", isLie: true },
+                { text: "Cytokinins promote cell division and are present in greater concentrations in areas of rapid cell division such as fruits and seeds.", isLie: false }
+              ],
+              explanation: "ABSCISIC ACID (ABA) is a plant growth INHIBITOR—its effects include wilting of leaves and seed dormancy. Gibberellins promote stem growth."
+            },
+            {
+              id: "BIO-204",
+              title: "Endocrine Glands & Animal Hormones",
+              sentences: [
+                { text: "Adrenaline secreted by adrenal glands increases heart rate and diverts blood to skeletal muscles during emergencies.", isLie: false },
+                { text: "Iodine is essential for the thyroid gland to synthesize thyroxin, which regulates carbohydrate, protein, and fat metabolism.", isLie: false },
+                { text: "Glucagon secreted by the pancreas lowers elevated blood sugar levels by promoting glucose uptake into body cells.", isLie: true },
+                { text: "Deficiency of growth hormone secreted by the pituitary gland in childhood leads to dwarfism.", isLie: false }
+              ],
+              explanation: "INSULIN (secreted by the pancreas) lowers high blood sugar levels; deficiency of insulin causes diabetes."
+            }
+          ]
+        },
+        {
+          id: "bio_3",
+          levelNum: 3,
+          subject: "Biology",
+          shortTitle: "How do Organisms Reproduce?",
+          cases: [
+            {
+              id: "BIO-301",
+              title: "Asexual Modes of Reproduction",
+              sentences: [
+                { text: "Leishmania, the protozoan that causes kala-azar, undergoes binary fission in a definite longitudinal orientation.", isLie: false },
+                { text: "Plasmodium, the malarial parasite, divides into many daughter cells simultaneously by multiple fission.", isLie: false },
+                { text: "Spirogyra reproduces asexually by forming thick-walled sporangia that release airborne spores.", isLie: true },
+                { text: "Planaria can be cut into several pieces and each piece grows into a complete organism through regeneration.", isLie: false }
+              ],
+              explanation: "Spirogyra simply breaks up into smaller pieces upon maturation, and each piece grows into a new individual—this process is called FRAGMENTATION (spore formation occurs in Rhizopus)."
+            },
+            {
+              id: "BIO-302",
+              title: "Sexual Reproduction in Flowering Plants",
+              sentences: [
+                { text: "Stamens represent the male reproductive part of a flower and produce yellowish pollen grains in the anther.", isLie: false },
+                { text: "After pollen lands on a suitable stigma, a pollen tube grows out of the pollen grain and travels through the style to reach the ovule.", isLie: false },
+                { text: "Following fertilisation in a flower, the ovary develops into the seed while the ovule ripens into the fruit.", isLie: true },
+                { text: "Hibiscus and mustard are examples of bisexual flowers because they contain both stamens and pistil.", isLie: false }
+              ],
+              explanation: "After fertilisation, the OVULE develops a tough coat and becomes the SEED, whereas the OVARY grows rapidly and ripens to form the FRUIT."
+            },
+            {
+              id: "BIO-303",
+              title: "Human Male & Female Reproductive Systems",
+              sentences: [
+                { text: "Testes are located outside the abdominal cavity in the scrotum because sperm formation requires a temperature lower than normal body temperature.", isLie: false },
+                { text: "Seminal vesicles and the prostate gland add fluid secretions that provide nutrition and make sperm transport easier.", isLie: false },
+                { text: "Fertilisation of the human egg by a sperm normally takes place inside the muscular wall of the uterus.", isLie: true },
+                { text: "The developing embryo receives nutrition and oxygen from the mother's blood through a disc-like tissue called the placenta.", isLie: false }
+              ],
+              explanation: "Fertilisation of the ovum by sperm occurs in the OVIDUCT (Fallopian tube), after which the dividing zygote implants in the lining of the uterus."
+            },
+            {
+              id: "BIO-304",
+              title: "Reproductive Health & Contraception",
+              sentences: [
+                { text: "Bacterial sexually transmitted diseases include gonorrhoea and syphilis, whereas viral infections include warts and HIV-AIDS.", isLie: false },
+                { text: "Mechanical barriers such as condoms help prevent both unwanted pregnancy and transmission of sexually transmitted infections.", isLie: false },
+                { text: "Intrauterine devices like Copper-T act by altering hormonal balance so eggs are never released from the ovaries.", isLie: true },
+                { text: "Surgical methods like vasectomy in males and tubectomy in females block gamete transport permanently.", isLie: false }
+              ],
+              explanation: "Oral contraceptive pills alter hormonal balance to prevent ovulation; Copper-T is placed inside the uterus to prevent implantation and suppress sperm motility."
+            }
+          ]
+        },
+        {
+          id: "bio_4",
+          levelNum: 4,
+          subject: "Biology",
+          shortTitle: "Heredity & Inheritance",
+          cases: [
+            {
+              id: "BIO-401",
+              title: "Mendel's Monohybrid Cross",
+              sentences: [
+                { text: "Gregor Mendel chose garden pea plants (Pisum sativum) because they exhibited several contrasting visible characters and short life cycles.", isLie: false },
+                { text: "When Mendel crossed pure tall (TT) and pure short (tt) pea plants, all F1 progeny plants were tall.", isLie: false },
+                { text: "Self-pollination of F1 tall pea plants produced F2 progeny with a phenotypic ratio of 1 tall : 3 short.", isLie: true },
+                { text: "In the F2 generation of a monohybrid cross, the genotypic ratio is 1 TT : 2 Tt : 1 tt.", isLie: false }
+              ],
+              explanation: "Self-pollination of F1 hybrids yields a phenotypic ratio of 3 TALL : 1 SHORT (75% tall, 25% short), because tallness (T) is dominant over shortness (t)."
+            },
+            {
+              id: "BIO-402",
+              title: "Dihybrid Cross & Independent Assortment",
+              sentences: [
+                { text: "In a dihybrid cross between round-yellow (RRYY) and wrinkled-green (rryy) pea seeds, all F1 seeds were round and yellow.", isLie: false },
+                { text: "Selfing of F1 dihybrid plants produces four phenotypic combinations in the F2 generation in the ratio 9 : 3 : 3 : 1.", isLie: false },
+                { text: "New recombinant phenotypes like round-green and wrinkled-yellow prove that seed shape and seed colour genes are permanently linked together.", isLie: true },
+                { text: "Mendel's Law of Independent Assortment states that traits are inherited independently of each other.", isLie: false }
+              ],
+              explanation: "The appearance of new combinations (round-green and wrinkled-yellow) proves that seed shape and seed colour are INHERITED INDEPENDENTLY, not linked."
+            },
+            {
+              id: "BIO-403",
+              title: "Mechanism of Cellular Inheritance",
+              sentences: [
+                { text: "Cellular DNA is the information source for making proteins in the cell.", isLie: false },
+                { text: "A section of DNA that provides information for one specific protein is called a gene for that protein.", isLie: false },
+                { text: "Germ cells (gametes) contain two complete sets of chromosomes so that zygotes end up with four sets after fertilisation.", isLie: true },
+                { text: "Both parents contribute an equal amount of genetic material to the child during sexual reproduction.", isLie: false }
+              ],
+              explanation: "Germ cells undergo meiosis to carry only ONE single set of chromosomes (haploid, n = 23 in humans) so that fusion restores the normal diploid (2n = 46) chromosome number."
+            },
+            {
+              id: "BIO-404",
+              title: "Sex Determination in Humans",
+              sentences: [
+                { text: "Human beings possess 22 pairs of autosomes and 1 pair of sex chromosomes in every somatic cell.", isLie: false },
+                { text: "Human females have a perfect pair of sex chromosomes, both designated as XX.", isLie: false },
+                { text: "All children inherit an X chromosome from their father regardless of whether they are boys or girls.", isLie: true },
+                { text: "A zygote inheriting an X chromosome from the father develops into a girl, while one inheriting a Y chromosome develops into a boy.", isLie: false }
+              ],
+              explanation: "All children inherit an X chromosome from their MOTHER! The FATHER contributes either an X chromosome (resulting in a girl, XX) or a Y chromosome (resulting in a boy, XY)."
+            }
+          ]
+        }
+      ]
+    };
+
+    // Offline Competitive Bots (Rank #1 starts at 10,000 pts)
+    const OFFLINE_BOTS = [
+      { name: "ApexScholar", score: 10000, badge: "GRANDMASTER" },
+      { name: "QuantumNinja", score: 8450, badge: "ELITE" },
+      { name: "BioHacker_X", score: 6900, badge: "SENIOR" },
+      { name: "MoleMaster", score: 5200, badge: "ANALYST" },
+      { name: "NewtonApple", score: 3500, badge: "DETECTIVE" },
+      { name: "Rookie_Atom", score: 1200, badge: "TRAINEE" }
+    ];
+
+    const STORAGE_KEY = "science_detective_pcb_v1";
+
+    // Default Persistent State
+    function getDefaultState() {
+      return {
+        agentName: "Cadet_01",
+        totalScore: 0,
+        coins: 0,
+        // Only Level 1 of Physics, Level 1 of Chemistry, and Level 1 of Biology are unlocked initially
+        unlockedLevels: {
+          phy_1: true, phy_2: false, phy_3: false, phy_4: false,
+          chem_1: true, chem_2: false, chem_3: false, chem_4: false,
+          bio_1: true, bio_2: false, bio_3: false, bio_4: false
+        },
+        // Best rating (0-10) and stars (0-3) per chapter
+        chapterStats: {}
+      };
+    }
+
+    let appState = loadAppState();
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          ...getDefaultState(),
+          ...parsed,
+          unlockedLevels: { ...getDefaultState().unlockedLevels, ...(parsed.unlockedLevels || {}) },
+          chapterStats: parsed.chapterStats || {}
+        };
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        // Ignore storage quota issues
+      }
+      syncGlobalHUD();
+    }
+
+    // Active Gameplay Runtime Variables
+    let activeChapter = null;
+    let currentCases = [];
+    let currentCaseIdx = 0;
+    let runScore = 0;
+    let runCoins = 0;
+    let runLives = 3;
+    let runCorrectCount = 0;
+    let runTimeRemainingSum = 0;
+    let missedHistory = [];
+    let timerInterval = null;
+    let timeRemaining = 35.0;
+    const TIME_LIMIT = 35.0;
+    let isRoundLocked = false;
+    let soundEnabled = true;
+
+    // Web Audio API Synthesizer
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'correct') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.08);
+        osc.frequency.setValueAtTime(783.99, now + 0.16);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.start(now);
+        osc.stop(now + 0.38);
+      } else if (type === 'wrong') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(175, now);
+        osc.frequency.linearRampToValueAtTime(105, now + 0.28);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      } else if (type === 'click') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(760, now);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
+    }
+
+    // Sync Top Header & Home Stats
+    function syncGlobalHUD() {
+      document.getElementById('headerAgentName').textContent = appState.agentName;
+      document.getElementById('headerTotalScore').textContent = appState.totalScore.toLocaleString();
+      document.getElementById('headerCoins').textContent = appState.coins.toLocaleString();
+      document.getElementById('agentNameInput').value = appState.agentName;
+
+      // Count cleared chapters & stars
+      let cleared = 0;
+      let starsTotal = 0;
+      Object.values(appState.chapterStats).forEach(st => {
+        if (st && st.stars > 0) cleared++;
+        if (st && st.stars) starsTotal += st.stars;
+      });
+      document.getElementById('homeChaptersCleared').textContent = `${cleared}/12`;
+      document.getElementById('homeTotalStars').textContent = `${starsTotal}/36`;
+
+      renderLeaderboard();
+    }
+
+    // Save Agent Name from Login Box
+    function saveAgentName() {
+      playTone('click');
+      const input = document.getElementById('agentNameInput');
+      const cleaned = input.value.trim().replace(/[^a-zA-Z0-9_\- ]/g, '').slice(0, 18);
+      appState.agentName = cleaned || "Cadet_01";
+      saveAppState();
+
+      const msg = document.getElementById('loginFeedbackMsg');
+      msg.textContent = `✓ Agent ID "${appState.agentName}" locked into local terminal memory.`;
+      msg.className = "text-[11px] font-mono text-emerald-400 mt-2";
+      setTimeout(() => {
+        msg.textContent = "Progress, chapter stars, ratings (n/10), and coins auto-save in your browser.";
+        msg.className = "text-[11px] font-mono text-slate-400 mt-2";
+      }, 2800);
+    }
+
+    // Render Offline Leaderboard with Player Dynamically Ranked
+    function renderLeaderboard() {
+      const container = document.getElementById('leaderboardList');
+      container.innerHTML = '';
+
+      const combined = [
+        ...OFFLINE_BOTS.map(b => ({ ...b, isPlayer: false })),
+        { name: appState.agentName, score: appState.totalScore, badge: "YOU", isPlayer: true }
+      ];
+
+      // Sort descending by score; if tied, player goes slightly below bot unless > 10000
+      combined.sort((a, b) => b.score - a.score);
+
+      combined.slice(0, 7).forEach((entry, idx) => {
+        const rank = idx + 1;
+        let rankStyle = "bg-slate-800 text-slate-300 border-slate-700";
+        if (rank === 1) rankStyle = "bg-amber-500/20 text-amber-300 border-amber-400/50";
+        else if (rank === 2) rankStyle = "bg-slate-300/15 text-slate-200 border-slate-400/40";
+        else if (rank === 3) rankStyle = "bg-orange-500/15 text-orange-300 border-orange-400/40";
+
+        const rowClass = entry.isPlayer
+          ? "bg-cyan-500/15 border-cyan-400/70 shadow-[0_0_15px_rgba(6,182,212,0.18)]"
+          : "bg-lab-card/70 border-lab-border";
+
+        const rowHTML = `
+          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border ${rowClass} transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-6 h-6 rounded-lg border ${rankStyle} font-mono text-xs font-extrabold flex items-center justify-center shrink-0">
+                ${rank}
+              </span>
+              <div class="truncate">
+                <div class="text-xs sm:text-sm font-bold ${entry.isPlayer ? 'text-cyan-300' : 'text-white'} truncate">
+                  ${entry.name}
+                </div>
+                <span class="font-mono text-[9px] uppercase tracking-wider ${entry.isPlayer ? 'text-emerald-400' : 'text-slate-400'}">
+                  ${entry.badge}
+                </span>
+              </div>
+            </div>
+            <div class="font-mono text-xs sm:text-sm font-extrabold ${rank === 1 ? 'text-amber-300' : (entry.isPlayer ? 'text-cyan-300' : 'text-slate-300')} shrink-0">
+              ${entry.score.toLocaleString()} pts
+            </div>
+          </div>
+        `;
+        container.insertAdjacentHTML('beforeend', rowHTML);
+      });
+    }
+
+    // Navigation Helpers
+    function hideAllScreens() {
+      clearInterval(timerInterval);
+      document.getElementById('homeScreen').classList.add('hidden');
+      document.getElementById('levelMapScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('summaryScreen').classList.add('hidden');
+    }
+
+    function goHome() {
+      playTone('click');
+      hideAllScreens();
+      syncGlobalHUD();
+      document.getElementById('homeScreen').classList.remove('hidden');
+    }
+
+    function openLevelMap() {
+      playTone('click');
+      // Auto-save any typed name if they clicked Start Investigation directly
+      const inputVal = document.getElementById('agentNameInput').value.trim();
+      if (inputVal && inputVal !== appState.agentName) {
+        appState.agentName = inputVal.replace(/[^a-zA-Z0-9_\- ]/g, '').slice(0, 18) || "Cadet_01";
+        saveAppState();
+      }
+
+      hideAllScreens();
+      renderPCBLevelMap();
+      document.getElementById('levelMapScreen').classList.remove('hidden');
+    }
+
+    // Render Physics, Chemistry, and Biology Level Grids
+    function renderPCBLevelMap() {
+      renderSubjectSection('physics', 'physicsLevelsGrid', 'physicsProgressBadge', 'cyan');
+      renderSubjectSection('chemistry', 'chemistryLevelsGrid', 'chemistryProgressBadge', 'violet');
+      renderSubjectSection('biology', 'biologyLevelsGrid', 'biologyProgressBadge', 'emerald');
+    }
+
+    function renderSubjectSection(subjectKey, gridId, badgeId, accentColor) {
+      const chapters = PCB_CURRICULUM[subjectKey];
+      const grid = document.getElementById(gridId);
+      grid.innerHTML = '';
+
+      let unlockedCount = 0;
+
+      const colorMap = {
+        cyan: {
+          border: 'border-cyan-500/50 hover:border-cyan-400',
+          bg: 'from-cyan-500/15 to-blue-600/10',
+          numBadge: 'bg-cyan-500 text-slate-950',
+          ratingPill: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+        },
+        violet: {
+          border: 'border-violet-500/50 hover:border-violet-400',
+          bg: 'from-violet-500/15 to-purple-600/10',
+          numBadge: 'bg-violet-500 text-slate-950',
+          ratingPill: 'bg-violet-500/15 text-violet-300 border-violet-500/30'
+        },
+        emerald: {
+          border: 'border-emerald-500/50 hover:border-emerald-400',
+          bg: 'from-emerald-500/15 to-teal-600/10',
+          numBadge: 'bg-emerald-500 text-slate-950',
+          ratingPill: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+        }
+      };
+
+      const theme = colorMap[accentColor];
+
+      chapters.forEach((chap) => {
+        const isUnlocked = !!appState.unlockedLevels[chap.id];
+        if (isUnlocked) unlockedCount++;
+
+        const stats = appState.chapterStats[chap.id] || { stars: 0, rating: null };
+        const ratingText = stats.rating !== null ? `${stats.rating}/10` : `-/10`;
+
+        // Build 3-star SVG strip
+        let starsHTML = '';
+        for (let s = 1; s <= 3; s++) {
+          const filled = s <= stats.stars;
+          starsHTML += `
+            <svg class="w-3.5 h-3.5 ${filled ? 'text-amber-400 drop-shadow-[0_0_5px_rgba(251,191,36,0.6)]' : 'text-slate-700'}" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+            </svg>
+          `;
+        }
+
+        if (isUnlocked) {
+          const card = document.createElement('div');
+          card.className = "flex flex-col items-center";
+          card.innerHTML = `
+            <button 
+              onclick="startChapter('${subjectKey}', '${chap.id}')" 
+              class="level-node-unlocked w-full rounded-2xl p-3.5 bg-gradient-to-br ${theme.bg} border ${theme.border} text-left flex flex-col justify-between min-h-[118px] shadow-lg focus:outline-none"
+            >
+              <div class="flex items-center justify-between w-full mb-2">
+                <span class="w-7 h-7 rounded-lg ${theme.numBadge} font-mono font-extrabold text-sm flex items-center justify-center shadow">
+                  ${chap.levelNum}
+                </span>
+                <div class="flex items-center gap-0.5">
+                  ${starsHTML}
+                </div>
+              </div>
+              <div class="text-xs font-bold text-white leading-snug line-clamp-2">
+                ${chap.shortTitle}
+              </div>
+            </button>
+            <!-- Rating Badge (n/10) directly below button -->
+            <div class="mt-1.5 px-2.5 py-0.5 rounded-md border ${theme.ratingPill} font-mono text-[11px] font-bold tracking-wider">
+              Rating: ${ratingText}
+            </div>
+          `;
+          grid.appendChild(card);
+        } else {
+          const lockedCard = document.createElement('div');
+          lockedCard.className = "flex flex-col items-center opacity-65";
+          lockedCard.innerHTML = `
+            <div class="w-full rounded-2xl p-3.5 bg-lab-bg/80 border border-lab-border text-left flex flex-col justify-between min-h-[118px] cursor-not-allowed select-none">
+              <div class="flex items-center justify-between w-full mb-2">
+                <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 flex items-center justify-center">
+                  <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                  </svg>
+                </span>
+                <span class="font-mono text-[10px] text-slate-500 uppercase">Lvl ${chap.levelNum}</span>
+              </div>
+              <div class="text-xs font-semibold text-slate-500 leading-snug line-clamp-2">
+                ${chap.shortTitle}
+              </div>
+            </div>
+            <!-- Locked Rating Badge -->
+            <div class="mt-1.5 px-2.5 py-0.5 rounded-md border border-slate-800 bg-slate-900/70 text-slate-500 font-mono text-[11px] font-bold">
+              Rating: -/10
+            </div>
+          `;
+          grid.appendChild(lockedCard);
+        }
+      });
+
+      document.getElementById(badgeId).textContent = `${unlockedCount}/${chapters.length} Open`;
+    }
+
+    // Shuffle helper
+    function shuffleArray(arr) {
+      const copy = JSON.parse(JSON.stringify(arr));
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Start Playing a Selected Chapter
+    function startChapter(subjectKey, chapterId) {
+      playTone('click');
+      const chapterObj = PCB_CURRICULUM[subjectKey].find(c => c.id === chapterId);
+      if (!chapterObj) return;
+
+      activeChapter = { ...chapterObj, subjectKey };
+      currentCases = shuffleArray(chapterObj.cases);
+      currentCaseIdx = 0;
+      runScore = 0;
+      runCoins = 0;
+      runLives = 3;
+      runCorrectCount = 0;
+      runTimeRemainingSum = 0;
+      missedHistory = [];
+
+      hideAllScreens();
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('activeChapterTitle').textContent = `${chapterObj.subject}: ${chapterObj.shortTitle}`;
+
+      updateGameHUD();
+      loadCase(0);
+    }
+
+    function replayCurrentChapter() {
+      if (!activeChapter) return;
+      startChapter(activeChapter.subjectKey, activeChapter.id);
+    }
+
+    function abortLevelToMap() {
+      openLevelMap();
+    }
+
+    function updateGameHUD() {
+      document.getElementById('runScoreDisplay').textContent = runScore;
+      const heartsContainer = document.getElementById('heartsContainer');
+      heartsContainer.innerHTML = '';
+
+      for (let i = 0; i < 3; i++) {
+        const isActive = i < runLives;
+        heartsContainer.insertAdjacentHTML('beforeend', `
+          <svg class="w-4 h-4 transition-all duration-300 ${isActive ? 'text-red-500 scale-100 drop-shadow-[0_0_6px_rgba(239,68,68,0.6)]' : 'text-slate-700 scale-90'}" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clip-rule="evenodd" />
+          </svg>
+        `);
+      }
+    }
+
+    function loadCase(idx) {
+      isRoundLocked = false;
+      const item = currentCases[idx];
+
+      document.getElementById('feedbackCard').classList.add('hidden');
+      document.getElementById('caseProgressBadge').textContent = `CASE ${idx + 1} OF ${currentCases.length}`;
+      document.getElementById('fileCode').textContent = `FILE #${item.id} // VERIFICATION PENDING`;
+      document.getElementById('caseTitle').textContent = item.title;
+
+      const container = document.getElementById('sentencesContainer');
+      container.innerHTML = '';
+
+      item.sentences.forEach((sObj, sIdx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'case-sentence w-full text-left items-start gap-3';
+        btn.onclick = () => handleSentenceChoice(sIdx);
+        btn.innerHTML = `
+          <span class="font-mono text-xs text-cyan-400/80 mt-1 select-none shrink-0">[0${sIdx + 1}]</span>
+          <span class="flex-grow">${sObj.text}</span>
+        `;
+        container.appendChild(btn);
+      });
+
+      startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timeRemaining = TIME_LIMIT;
+      updateTimerVisuals();
+
+      timerInterval = setInterval(() => {
+        if (isRoundLocked) {
+          clearInterval(timerInterval);
+          return;
+        }
+        timeRemaining = Math.max(0, timeRemaining - 0.1);
+        updateTimerVisuals();
+
+        if (timeRemaining <= 0) {
+          clearInterval(timerInterval);
+          handleRoundTimeout();
+        }
+      }, 100);
+    }
+
+    function updateTimerVisuals() {
+      const timerText = document.getElementById('timerText');
+      const timerBar = document.getElementById('timerBar');
+      const pct = (timeRemaining / TIME_LIMIT) * 100;
+
+      timerText.textContent = `${timeRemaining.toFixed(1)}s`;
+      timerBar.style.width = `${pct}%`;
+
+      if (timeRemaining <= 8) {
+        timerText.className = 'font-bold text-red-400 animate-pulse';
+        timerBar.className = 'h-full bg-gradient-to-r from-red-600 to-amber-500 transition-all duration-100 ease-linear';
+      } else if (timeRemaining <= 16) {
+        timerText.className = 'font-bold text-amber-400';
+        timerBar.className = 'h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-100 ease-linear';
+      } else {
+        timerText.className = 'font-bold text-emerald-400';
+        timerBar.className = 'h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-100 ease-linear';
+      }
+    }
+
+    function handleSentenceChoice(selectedIndex) {
+      if (isRoundLocked) return;
+      isRoundLocked = true;
+      clearInterval(timerInterval);
+
+      const currentCase = currentCases[currentCaseIdx];
+      const chosen = currentCase.sentences[selectedIndex];
+      const buttons = document.querySelectorAll('#sentencesContainer .case-sentence');
+
+      buttons.forEach((btn, idx) => {
+        btn.classList.add('locked');
+        const isActualLie = currentCase.sentences[idx].isLie;
+        if (isActualLie) {
+          btn.classList.add('sentence-lie-revealed');
+          btn.insertAdjacentHTML('beforeend', `<span class="ml-2 shrink-0 font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-500/30 text-red-200 border border-red-400/40 self-center">LIE</span>`);
+        } else if (idx === selectedIndex && !isActualLie) {
+          btn.classList.add('sentence-wrong-pick');
+          btn.insertAdjacentHTML('beforeend', `<span class="ml-2 shrink-0 font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/30 text-amber-200 border border-amber-400/40 self-center">TRUE</span>`);
+        } else {
+          btn.classList.add('sentence-verified-true');
+        }
+      });
+
+      if (chosen.isLie) {
+        playTone('correct');
+        const speedBonus = Math.round(timeRemaining * 8);
+        const pts = 180 + speedBonus;
+        const coinsWon = 15 + Math.floor(timeRemaining / 5);
+
+        runScore += pts;
+        runCoins += coinsWon;
+        runCorrectCount++;
+        runTimeRemainingSum += timeRemaining;
+        updateGameHUD();
+
+        document.getElementById('fileCode').textContent = `FILE #${currentCase.id} // LIE ISOLATED`;
+        showFeedbackPanel(true, `LIE EXPOSED!`, `+${pts} Pts • +${coinsWon} Coins`, currentCase.explanation);
+      } else {
+        playTone('wrong');
+        runLives = Math.max(0, runLives - 1);
+        updateGameHUD();
+
+        const card = document.getElementById('caseFileCard');
+        card.classList.add('animate-shake');
+        setTimeout(() => card.classList.remove('animate-shake'), 450);
+
+        const lieObj = currentCase.sentences.find(s => s.isLie);
+        missedHistory.push({
+          title: currentCase.title,
+          lieText: lieObj.text,
+          explanation: currentCase.explanation,
+          reason: "Picked a true fact"
+        });
+
+        document.getElementById('fileCode').textContent = `FILE #${currentCase.id} // FALSE CALL (-1 CREDIBILITY)`;
+        showFeedbackPanel(false, `FALSE ACCUSATION!`, `That statement is TRUE. -1 Credibility`, currentCase.explanation);
+      }
+    }
+
+    function handleRoundTimeout() {
+      if (isRoundLocked) return;
+      isRoundLocked = true;
+      playTone('wrong');
+
+      const currentCase = currentCases[currentCaseIdx];
+      const buttons = document.querySelectorAll('#sentencesContainer .case-sentence');
+
+      buttons.forEach((btn, idx) => {
+        btn.classList.add('locked');
+        if (currentCase.sentences[idx].isLie) {
+          btn.classList.add('sentence-lie-revealed');
+          btn.insertAdjacentHTML('beforeend', `<span class="ml-2 shrink-0 font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-500/30 text-red-200 border border-red-400/40 self-center">MISSED</span>`);
+        } else {
+          btn.classList.add('sentence-verified-true');
+        }
+      });
+
+      runLives = Math.max(0, runLives - 1);
+      updateGameHUD();
+
+      const lieObj = currentCase.sentences.find(s => s.isLie);
+      missedHistory.push({
+        title: currentCase.title,
+        lieText: lieObj.text,
+        explanation: currentCase.explanation,
+        reason: "Timer ran out"
+      });
+
+      document.getElementById('fileCode').textContent = `FILE #${currentCase.id} // TIMED OUT`;
+      showFeedbackPanel(false, `TIME EXPIRED!`, `Scan window closed. -1 Credibility`, currentCase.explanation);
+    }
+
+    function showFeedbackPanel(success, badge, heading, explanation) {
+      const card = document.getElementById('feedbackCard');
+      const icon = document.getElementById('feedbackIcon');
+      const badgeEl = document.getElementById('feedbackBadge');
+      const headingEl = document.getElementById('feedbackHeading');
+      const expEl = document.getElementById('explanationText');
+      const nextBtn = document.getElementById('nextCaseBtn');
+
+      card.classList.remove('hidden');
+
+      if (success) {
+        card.className = 'rounded-2xl p-5 sm:p-6 border border-emerald-500/40 bg-emerald-950/20 shadow-2xl transition-all duration-300';
+        icon.className = 'w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center shrink-0';
+        icon.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`;
+        badgeEl.className = 'font-mono text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300';
+      } else {
+        card.className = 'rounded-2xl p-5 sm:p-6 border border-red-500/40 bg-red-950/20 shadow-2xl transition-all duration-300';
+        icon.className = 'w-10 h-10 rounded-xl bg-red-500/20 text-red-400 border border-red-500/40 flex items-center justify-center shrink-0';
+        icon.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`;
+        badgeEl.className = 'font-mono text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-red-500/20 text-red-300';
+      }
+
+      badgeEl.textContent = badge;
+      headingEl.textContent = heading;
+      expEl.textContent = explanation;
+
+      if (runLives <= 0 || currentCaseIdx >= currentCases.length - 1) {
+        nextBtn.querySelector('span').textContent = 'Finish Chapter';
+      } else {
+        nextBtn.querySelector('span').textContent = 'Next Case';
+      }
+
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function nextCase() {
+      playTone('click');
+      if (runLives <= 0 || currentCaseIdx >= currentCases.length - 1) {
+        finishChapterAudit();
+      } else {
+        currentCaseIdx++;
+        loadCase(currentCaseIdx);
+      }
+    }
+
+    // Complete Chapter, Calculate n/10 Rating, Stars, Coins, Unlock Next Level
+    function finishChapterAudit() {
+      clearInterval(timerInterval);
+      hideAllScreens();
+      document.getElementById('summaryScreen').classList.remove('hidden');
+
+      const totalCases = currentCases.length;
+      const accuracyRatio = runCorrectCount / totalCases; // 0 to 1
+      const avgTimeBonusRatio = runCorrectCount > 0 ? (runTimeRemainingSum / (runCorrectCount * TIME_LIMIT)) : 0;
+
+      // Rating out of 10 (up to 7 pts from accuracy + up to 3 pts from speed)
+      let rating10 = Math.round((accuracyRatio * 7) + (accuracyRatio * avgTimeBonusRatio * 3));
+      if (runCorrectCount === totalCases && rating10 < 8) rating10 = 8;
+      if (runCorrectCount === 0) rating10 = 0;
+      rating10 = Math.min(10, Math.max(0, rating10));
+
+      // Stars (1 to 3) if passed (at least 2/4 correct and lives > 0)
+      const passed = runLives > 0 && runCorrectCount >= Math.ceil(totalCases / 2);
+      let earnedStars = 0;
+      if (passed) {
+        if (rating10 >= 9) earnedStars = 3;
+        else if (rating10 >= 7) earnedStars = 2;
+        else earnedStars = 1;
+      }
+
+      // Update Persistent Cumulative Score, Coins, Chapter Best Stats & Unlock Next Chapter in Section
+      appState.totalScore += runScore;
+      appState.coins += runCoins;
+
+      const prevStat = appState.chapterStats[activeChapter.id] || { stars: 0, rating: 0 };
+      appState.chapterStats[activeChapter.id] = {
+        stars: Math.max(prevStat.stars, earnedStars),
+        rating: Math.max(prevStat.rating, rating10)
+      };
+
+      let unlockedNextMsg = "";
+      if (passed) {
+        const subjectList = PCB_CURRICULUM[activeChapter.subjectKey];
+        const currPos = subjectList.findIndex(c => c.id === activeChapter.id);
+        if (currPos !== -1 && currPos + 1 < subjectList.length) {
+          const nextChap = subjectList[currPos + 1];
+          if (!appState.unlockedLevels[nextChap.id]) {
+            appState.unlockedLevels[nextChap.id] = true;
+            unlockedNextMsg = `UNLOCKED: ${activeChapter.subject} Level ${nextChap.levelNum} (${nextChap.shortTitle})!`;
+          } else {
+            unlockedNextMsg = `Chapter cleared! Next level in ${activeChapter.subject} is already open.`;
+          }
+        } else {
+          unlockedNextMsg = `All 4 chapters in ${activeChapter.subject} have been conquered!`;
+        }
+      } else {
+        unlockedNextMsg = `Solve at least ${Math.ceil(totalCases / 2)}/${totalCases} cases without losing all credibility to unlock the next chapter.`;
+      }
+
+      saveAppState();
+
+      // Populate Summary Screen UI
+      const badgeEl = document.getElementById('endStatusBadge');
+      if (passed) {
+        badgeEl.textContent = "CHAPTER AUDIT PASSED";
+        badgeEl.className = "inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-xs font-bold uppercase mb-3";
+      } else {
+        badgeEl.textContent = "AUDIT INCOMPLETE // RETRY NEEDED";
+        badgeEl.className = "inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 font-mono text-xs font-bold uppercase mb-3";
+      }
+
+      document.getElementById('summaryChapterName').textContent = `${activeChapter.subject}: ${activeChapter.shortTitle}`;
+      document.getElementById('unlockNoticeText').textContent = unlockedNextMsg;
+
+      // Render 3 Stars
+      const starsRow = document.getElementById('summaryStarsRow');
+      starsRow.innerHTML = '';
+      for (let i = 1; i <= 3; i++) {
+        const active = i <= earnedStars;
+        starsRow.insertAdjacentHTML('beforeend', `
+          <svg class="w-9 h-9 ${active ? 'text-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.7)] scale-110' : 'text-slate-700'}" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+        `);
+      }
+
+      document.getElementById('finalRatingVal').textContent = `${rating10}/10`;
+      document.getElementById('finalScoreVal').textContent = `+${runScore}`;
+      document.getElementById('finalCoinsVal').textContent = `+${runCoins}`;
+
+      // Missed Cases Debrief
+      const missedList = document.getElementById('missedCasesList');
+      missedList.innerHTML = '';
+
+      if (missedHistory.length === 0) {
+        missedList.innerHTML = `
+          <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 text-center text-sm text-emerald-300">
+            Flawless audit! Every single lie in this chapter was caught and corrected.
+          </div>
+        `;
+      } else {
+        missedHistory.forEach(item => {
+          const entry = document.createElement('div');
+          entry.className = 'bg-lab-card border border-lab-border rounded-xl p-4 text-left space-y-1.5';
+          entry.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-white">${item.title}</span>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-red-500/15 text-red-300 border border-red-500/30">${item.reason}</span>
+            </div>
+            <p class="text-xs text-red-300/90 italic">"${item.lieText}"</p>
+            <p class="text-xs text-emerald-300/95 pt-1"><strong class="font-mono">NCERT FIX:</strong> ${item.explanation}</p>
+          `;
+          missedList.appendChild(entry);
+        });
+      }
+    }
+
+    // Reset Modal Functions
+    function confirmResetProgress() {
+      playTone('click');
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      playTone('click');
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    function executeResetProgress() {
+      playTone('wrong');
+      localStorage.removeItem(STORAGE_KEY);
+      appState = getDefaultState();
+      saveAppState();
+      closeResetModal();
+    }
+
+    // Initialize on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      syncGlobalHUD();
+    });
+  </script>
+</body>
+</html>
